@@ -69,7 +69,7 @@ if menu == "单词管理":
                     execute(
                         """
                         INSERT INTO words (word, meaning, example)
-                        VALUES (?, ?, ?)
+                        VALUES (%s, %s, %s)
                         """,
                         (
                             word.strip(),
@@ -99,7 +99,7 @@ if menu == "单词管理":
                     """
                     SELECT id, word, meaning, example, created_at
                     FROM words
-                    WHERE word LIKE ? OR meaning LIKE ?
+                    WHERE word LIKE %s OR meaning LIKE %s
                     ORDER BY id DESC
                     """,
                     (
@@ -144,13 +144,13 @@ if menu == "单词管理":
             selected_id = options[selected_label]
 
             current = query(
-    """
-    SELECT word, meaning, example
-    FROM words
-    WHERE id = %s
-    """,
-    (selected_id,)
-)[0]
+                """
+                SELECT word, meaning, example
+                FROM words
+                WHERE id = %s
+                """,
+                (selected_id,)
+            )[0]
 
             new_word = st.text_input(
                 "单词",
@@ -178,8 +178,8 @@ if menu == "单词管理":
                         execute(
                             """
                             UPDATE words
-                            SET word = ?, meaning = ?, example = ?
-                            WHERE id = ?
+                            SET word = %s, meaning = %s, example = %s
+                            WHERE id = %s
                             """,
                             (
                                 new_word.strip(),
@@ -222,13 +222,13 @@ if menu == "单词管理":
             selected_id = options[selected_label]
 
             current = query(
-    """
-    SELECT word, meaning
-    FROM words
-    WHERE id = %s
-    """,
-    (selected_id,)
-)[0]
+                """
+                SELECT word, meaning
+                FROM words
+                WHERE id = %s
+                """,
+                (selected_id,)
+            )[0]
 
             st.write(f"即将删除：**{current['word']}**")
             st.write(f"释义：{current['meaning']}")
@@ -244,9 +244,10 @@ if menu == "单词管理":
                 else:
                     try:
                         execute(
-                         "DELETE FROM words WHERE id = %s",
-    (selected_id,)
-)
+                            "DELETE FROM words WHERE id = %s",
+                            (selected_id,)
+                        )
+                        st.success("单词删除成功！")
                         rerun()
                     except Exception as e:
                         st.error(f"删除失败：{e}")
@@ -303,7 +304,7 @@ elif menu == "学习记录":
                     """
                     INSERT INTO study_records
                         (word_id, study_date, mastery_level, note)
-                    VALUES (?, ?, ?, ?)
+                    VALUES (%s, %s, %s, %s)
                     """,
                     (
                         selected_word_id,
@@ -331,7 +332,7 @@ elif menu == "学习记录":
                 r.created_at
             FROM study_records r
             JOIN words w ON r.word_id = w.id
-            WHERE r.word_id = ?
+            WHERE r.word_id = %s
             ORDER BY r.study_date DESC, r.id DESC
             """,
             (selected_word_id,)
@@ -368,7 +369,7 @@ elif menu == "学习记录":
                     mastery_level,
                     note
                 FROM study_records
-                WHERE id = ?
+                WHERE id = %s
                 """,
                 (selected_record_id,)
             )[0]
@@ -401,10 +402,10 @@ elif menu == "学习记录":
                         execute(
                             """
                             UPDATE study_records
-                            SET study_date = ?,
-                                mastery_level = ?,
-                                note = ?
-                            WHERE id = ?
+                            SET study_date = %s,
+                                mastery_level = %s,
+                                note = %s
+                            WHERE id = %s
                             """,
                             (
                                 edit_date.strftime("%Y-%m-%d"),
@@ -430,7 +431,7 @@ elif menu == "学习记录":
                     else:
                         try:
                             execute(
-                                "DELETE FROM study_records WHERE id = ?",
+                                "DELETE FROM study_records WHERE id = %s",
                                 (selected_record_id,)
                             )
                             st.success("学习记录删除成功！")
@@ -591,4 +592,3 @@ elif menu == "数据导出":
             export_csv(records, "study_records.csv")
         else:
             st.info("暂无学习记录。")
-
