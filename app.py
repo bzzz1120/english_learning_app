@@ -48,7 +48,7 @@ elif menu == "单词管理":
                     execute(
                         """
                         INSERT INTO words (word, meaning, example)
-                        VALUES (%s, %s, %s)
+                        VALUES （？, ？, ？)
                         """,
                         (word.strip(), meaning.strip(), example.strip())
                     )
