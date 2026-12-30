@@ -40,22 +40,21 @@ elif menu == "单词管理":
         meaning = st.text_area("中文释义", key="add_word_meaning")
         example = st.text_area("例句", key="add_word_example")
 
-        if st.button("添加", key="add_word_button"):
-            if word.strip() == "":
-                st.warning("请输入单词！")
-            else:
-                try:
-                    execute(
-                        """
-                        INSERT INTO words (word, meaning, example)
-                        VALUES （？, ？, ？)
-                        """,
-                        (word.strip(), meaning.strip(), example.strip())
-                    )
-                    st.success("单词添加成功！")
-                except Exception as e:
-                    st.error(f"添加失败：{e}")
-
+                   if st.button("添加", key="add_word_button"):
+                if word.strip() == "":
+                    st.warning("请输入单词！")
+                else:
+                    try:
+                        execute(
+                            """
+                            INSERT INTO words (word, meaning, example)
+                            VALUES (?, ?, ?)
+                            """,
+                            (word.strip(), meaning.strip(), example.strip())
+                        )
+                        st.success("单词添加成功！")
+                    except Exception as e:
+                        st.error(f"添加失败：{e}")
     # 查询单词
     with tab2:
         st.subheader("查询单词")
