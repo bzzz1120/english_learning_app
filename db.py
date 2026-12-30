@@ -2,13 +2,16 @@ import socket
 import pymysql
 import streamlit as st
 
+
 def get_connection():
+    """创建 TiDB/MySQL 数据库连接。"""
     host = st.secrets["DB_HOST"]
     port = int(st.secrets.get("DB_PORT", 4000))
     user = st.secrets["DB_USER"]
     password = st.secrets["DB_PASSWORD"]
     database = st.secrets["DB_NAME"]
 
+    # 临时用于确认 Streamlit 容器能否解析 TiDB 域名
     try:
         ip = socket.gethostbyname(host)
         st.write(f"DNS 解析成功：{host} -> {ip}")
@@ -29,3 +32,25 @@ def get_connection():
         ssl_verify_identity=True,
         connect_timeout=10,
     )
+
+
+def query(sql, params=None):
+    """执行查询并返回结果。"""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(sql, params)
+            return cursor.fetchall()
+    finally:
+        conn.close()
+
+
+def execute(sql, params=None):
+    """执行新增、修改或删除语句。"""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(sql, params)
+        conn.commit()
+    finally:
+        conn.close()
