@@ -144,13 +144,13 @@ if menu == "单词管理":
             selected_id = options[selected_label]
 
             current = query(
-                """
-                SELECT word, meaning, example
-                FROM words
-                WHERE id = ?
-                """,
-                (selected_id,)
-            )[0]
+    """
+    SELECT word, meaning, example
+    FROM words
+    WHERE id = %s
+    """,
+    (selected_id,)
+)[0]
 
             new_word = st.text_input(
                 "单词",
