@@ -1,79 +1,56 @@
-import sqlite3
-from pathlib import Path
-
-DB_PATH = Path(__file__).parent / "english_learning.db"
+import re
+import pymysql
+import streamlit as st
+from pymysql.cursors import DictCursor
 
 
 def get_connection():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    """创建 TiDB/MySQL 数据库连接。"""
+    return pymysql.connect(
+        host=st.secrets["DB_HOST"],
+        port=int(st.secrets.get("DB_PORT", 4000)),
+        user=st.secrets["DB_USER"],
+        password=st.secrets["DB_PASSWORD"],
+        database=st.secrets["DB_NAME"],
+        charset="utf8mb4",
+        cursorclass=DictCursor,
+        ssl={
+            "ca": st.secrets.get("DB_CA_CERT_PATH", None)
+        } if st.secrets.get("DB_CA_CERT_PATH") else None,
+        connect_timeout=10,
+        read_timeout=30,
+        write_timeout=30,
+    )
 
 
-def init_db():
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS words (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            word TEXT NOT NULL UNIQUE,
-            meaning TEXT NOT NULL,
-            example TEXT,
-            created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
-        )
-    """)
-
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS study_records (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            word_id INTEGER NOT NULL,
-            study_date TEXT NOT NULL,
-            mastery_level INTEGER NOT NULL CHECK (mastery_level BETWEEN 1 AND 5),
-            note TEXT,
-            created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
-            FOREIGN KEY (word_id) REFERENCES words(id) ON DELETE CASCADE
-        )
-    """)
-
-    conn.commit()
-    conn.close()
+def convert_placeholders(sql):
+    """将 SQLite 的 ? 占位符转换为 MySQL 的 %s。"""
+    return re.sub(r"\?", "%s", sql)
 
 
 def query(sql, params=None):
+    """执行查询并返回字典列表。"""
+    sql = convert_placeholders(sql)
     conn = get_connection()
-    cursor = conn.cursor()
-
-    if params is None:
-        params = ()
-
-    cursor.execute(sql, params)
-
-    if sql.strip().upper().startswith("SELECT"):
-        rows = cursor.fetchall()
-        result = [dict(row) for row in rows]
-    else:
-        conn.commit()
-        result = cursor.rowcount
-
-    conn.close()
-    return result
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(sql, params or ())
+            return cursor.fetchall()
+    finally:
+        conn.close()
 
 
 def execute(sql, params=None):
+    """执行新增、修改或删除语句。"""
+    sql = convert_placeholders(sql)
     conn = get_connection()
-    cursor = conn.cursor()
-
-    if params is None:
-        params = ()
-
-    cursor.execute(sql, params)
-    conn.commit()
-    last_id = cursor.lastrowid
-    conn.close()
-    return last_id
-
-
-# 程序导入时自动建表
-init_db()
+    try:
+        with conn.cursor() as cursor:
+            affected_rows = cursor.execute(sql, params or ())
+            conn.commit()
+            return affected_rows
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
