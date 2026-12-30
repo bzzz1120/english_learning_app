@@ -222,13 +222,13 @@ if menu == "单词管理":
             selected_id = options[selected_label]
 
             current = query(
-                """
-                SELECT word, meaning
-                FROM words
-                WHERE id = ?
-                """,
-                (selected_id,)
-            )[0]
+    """
+    SELECT word, meaning
+    FROM words
+    WHERE id = %s
+    """,
+    (selected_id,)
+)[0]
 
             st.write(f"即将删除：**{current['word']}**")
             st.write(f"释义：{current['meaning']}")
@@ -244,10 +244,9 @@ if menu == "单词管理":
                 else:
                     try:
                         execute(
-                            "DELETE FROM words WHERE id = ?",
-                            (selected_id,)
-                        )
-                        st.success("单词删除成功！")
+                         "DELETE FROM words WHERE id = %s",
+    (selected_id,)
+)
                         rerun()
                     except Exception as e:
                         st.error(f"删除失败：{e}")
