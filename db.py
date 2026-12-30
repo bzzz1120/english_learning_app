@@ -12,7 +12,6 @@ def get_connection():
     password = st.secrets["DB_PASSWORD"]
     database = st.secrets["DB_NAME"]
 
-    # 临时用于确认 Streamlit 容器能否解析 TiDB 域名
     try:
         ip = socket.gethostbyname(host)
         st.write(f"DNS 解析成功：{host} -> {ip}")
@@ -20,7 +19,6 @@ def get_connection():
         st.error(f"DNS 解析失败：{e}")
         raise
 
-    # PyMySQL 的 ssl_ca 需要证书文件路径，不能直接传证书文本
     ssl_ca_text = st.secrets.get("DB_CA_CERT")
     ssl_ca_path = None
 
@@ -48,10 +46,10 @@ def get_connection():
 
 
 def query(sql, params=None):
-    """执行查询并返回结果。"""
+    """执行查询并返回字典列表。"""
     conn = get_connection()
     try:
-        with conn.cursor() as cursor:
+        with conn.cursor(pymysql.cursors.DictCursor) as cursor:
             cursor.execute(sql, params)
             return cursor.fetchall()
     finally:
@@ -67,3 +65,4 @@ def execute(sql, params=None):
         conn.commit()
     finally:
         conn.close()
+      
