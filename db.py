@@ -1,4 +1,5 @@
 import socket
+import tempfile
 import pymysql
 import streamlit as st
 
@@ -19,7 +20,19 @@ def get_connection():
         st.error(f"DNS 解析失败：{e}")
         raise
 
-    ssl_ca = st.secrets.get("DB_CA_CERT")
+    # PyMySQL 的 ssl_ca 需要证书文件路径，不能直接传证书文本
+    ssl_ca_text = st.secrets.get("DB_CA_CERT")
+    ssl_ca_path = None
+
+    if ssl_ca_text:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".pem",
+            delete=False,
+            encoding="utf-8"
+        ) as f:
+            f.write(ssl_ca_text)
+            ssl_ca_path = f.name
 
     return pymysql.connect(
         host=host,
@@ -27,7 +40,7 @@ def get_connection():
         user=user,
         password=password,
         database=database,
-        ssl_ca=ssl_ca,
+        ssl_ca=ssl_ca_path,
         ssl_verify_cert=True,
         ssl_verify_identity=True,
         connect_timeout=10,
